@@ -39,7 +39,7 @@ public class Sfx : MonoBehaviour
 
     public void Engine(bool on, float load)
     {
-        engine.volume = Mathf.Lerp(engine.volume, on ? 0.18f + load * 0.15f : 0f, Time.deltaTime * 5f);
+        engine.volume = Mathf.Lerp(engine.volume, on ? (0.18f + load * 0.15f) * Settings.EngineVolume : 0f, Time.deltaTime * 5f);
         engine.pitch = Mathf.Lerp(engine.pitch, 0.8f + load * 0.8f, Time.deltaTime * 4f);
     }
 }

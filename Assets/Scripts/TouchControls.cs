@@ -6,7 +6,7 @@ public class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoint
 {
     public RectTransform knob;
     public Vector2 Value;
-    const float Radius = 100f;
+    const float Radius = 90f;
 
     public void OnPointerDown(PointerEventData e) { OnDrag(e); }
 
@@ -22,6 +22,32 @@ public class Joystick : MonoBehaviour, IPointerDownHandler, IDragHandler, IPoint
 
     public void OnPointerUp(PointerEventData e) { Value = Vector2.zero; knob.anchoredPosition = Vector2.zero; }
     void OnDisable() { Value = Vector2.zero; if (knob != null) knob.anchoredPosition = Vector2.zero; }
+}
+
+// Palanca vertical: se queda donde la dejas; cerca del centro vuelve a punto muerto.
+public class Lever : MonoBehaviour, IPointerDownHandler, IDragHandler, IPointerUpHandler
+{
+    public RectTransform handle;
+    public float travel = 120f;
+    public float Value;
+
+    public void OnPointerDown(PointerEventData e) { OnDrag(e); }
+
+    public void OnDrag(PointerEventData e)
+    {
+        var r = (RectTransform)transform;
+        Vector2 local;
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(r, e.position, e.pressEventCamera, out local);
+        Set(Mathf.Clamp((local.y - r.rect.center.y) / travel, -1f, 1f));
+    }
+
+    public void OnPointerUp(PointerEventData e) { if (Mathf.Abs(Value) < 0.25f) Set(0); }
+
+    public void Set(float v)
+    {
+        Value = v;
+        handle.anchoredPosition = new Vector2(0, v * travel);
+    }
 }
 
 public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler

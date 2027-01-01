@@ -19,16 +19,13 @@ public class Worker : MonoBehaviour
         if (dir.sqrMagnitude > 0.02f && !drilling)
         {
             var next = p + Vector3.ClampMagnitude(dir, 1f) * 5f * dt;
-            float deck;
-            bool onDeck = GameManager.I.bridges.Deck(next.x, next.z, out deck);
             if (next.x > 2 && next.z > 2 && next.x < Landscape.Size - 2 && next.z < Landscape.Size - 2 &&
-                (onDeck || t.HeightAt(next.x, next.z) > Landscape.Water - 0.6f)) p = next;
+                t.HeightAt(next.x, next.z) > Landscape.Water - 0.6f) p = next;
             transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(dir), 12f * dt);
             phase += dt * 9f;
         }
         else phase = 0;
-        float d;
-        p.y = GameManager.I.bridges.Deck(p.x, p.z, out d) ? d : t.HeightAt(p.x, p.z);
+        p.y = t.HeightAt(p.x, p.z);
         transform.position = p;
         float s = Mathf.Sin(phase) * 35f;
         if (legL != null) legL.localRotation = Quaternion.Euler(s, 0, 0);

@@ -11,7 +11,7 @@ public class GameAssets : ScriptableObject
     public GameObject dirtPile;
     public GameObject dynamite;
     public GameObject hole;
-    public GameObject bridge;
+    public Font font;
     public Material toon;
     public Material water;
     public Material particle;

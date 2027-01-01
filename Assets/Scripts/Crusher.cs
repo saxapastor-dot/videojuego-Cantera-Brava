@@ -21,7 +21,7 @@ public class Crusher : MonoBehaviour
         for (int i = 0; i < queue.Length; i++)
         {
             if (queue[i] <= 0) continue;
-            float v = Mathf.Min(queue[i], 2.5f * Time.deltaTime);
+            float v = Mathf.Min(queue[i], 20f * Time.deltaTime);
             queue[i] -= v;
             money += v * GameData.MatPrice[i];
             working = true;

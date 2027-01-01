@@ -85,7 +85,7 @@ public class Blasting : MonoBehaviour
             go.transform.localScale = Vector3.one * size;
             var d = go.AddComponent<Debris>();
             d.mat = m;
-            d.volume = Mathf.Round(size * size * 10f) / 10f;
+            d.volume = Mathf.Round(size * size * (m == Mat.Tierra ? 80f : 10f)) / 10f;
             var dir = Random.insideUnitCircle.normalized * Random.Range(2f, 6f);
             d.Launch(gm.terrain, new Vector3(dir.x, Random.Range(5f, 10f), dir.y));
         }

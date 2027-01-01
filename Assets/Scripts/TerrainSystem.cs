@@ -73,25 +73,26 @@ public class TerrainSystem : MonoBehaviour
         go.AddComponent<MeshRenderer>().sharedMaterial = water;
     }
 
-    Color Paint(int x, int z, float slope)
+    // Color por vértice: las transiciones se mezclan y no aparece el dibujo a cuadros.
+    Color Paint(int x, int z)
     {
         int i = I(x, z);
-        float n = Mathf.PerlinNoise(x * 0.23f, z * 0.23f);
-        if (road[i] == 1) return Color.Lerp(new Color(0.40f, 0.36f, 0.34f), new Color(0.48f, 0.43f, 0.39f), n);
+        float n = Mathf.PerlinNoise(x * 0.11f, z * 0.11f);
+        if (road[i] == 1) return Color.Lerp(new Color(0.36f, 0.33f, 0.31f), new Color(0.43f, 0.39f, 0.35f), n);
         if (h[i] <= rock[i] + 0.05f)
         {
-            bool speck = Mathf.PerlinNoise(x * 0.9f, z * 0.9f) > 0.5f;
-            if (vein[i] == (byte)Mat.Carbon && speck) return new Color(0.09f, 0.09f, 0.11f);
-            if (vein[i] == (byte)Mat.Oro && speck) return new Color(1f, 0.76f, 0.16f);
-            if (h[i] > 13f) return new Color(0.93f, 0.95f, 1f);
-            return Color.Lerp(new Color(0.40f, 0.42f, 0.50f), new Color(0.56f, 0.56f, 0.62f), n);
+            var stone = Color.Lerp(new Color(0.40f, 0.40f, 0.45f), new Color(0.52f, 0.50f, 0.52f), n);
+            float k = Mathf.Clamp01((Mathf.PerlinNoise(x * 0.23f + 5f, z * 0.23f + 5f) - 0.55f) * 5f);
+            if (vein[i] == (byte)Mat.Carbon) stone = Color.Lerp(stone, new Color(0.12f, 0.12f, 0.14f), k);
+            if (vein[i] == (byte)Mat.Oro) stone = Color.Lerp(stone, new Color(0.88f, 0.66f, 0.15f), k);
+            return Color.Lerp(stone, new Color(0.90f, 0.92f, 0.96f), Mathf.Clamp01((h[i] - 12f) * 0.5f));
         }
-        if (h[i] < Landscape.Water + 0.3f) return new Color(0.74f, 0.63f, 0.44f);
-        bool untouched = Mathf.Abs(h[i] - Landscape.Height(x, z)) < 0.08f;
-        bool yard = Vector2.Distance(new Vector2(x, z), new Vector2(34, 38)) < 19f;
-        if (untouched && !yard && slope < 0.8f && n > 0.34f)
-            return Color.Lerp(new Color(0.38f, 0.50f, 0.18f), new Color(0.66f, 0.60f, 0.20f), (n - 0.34f) * 2f);
-        return Color.Lerp(new Color(0.52f, 0.33f, 0.20f), new Color(0.66f, 0.45f, 0.26f), n);
+        var soil = Color.Lerp(new Color(0.50f, 0.34f, 0.21f), new Color(0.59f, 0.42f, 0.27f), n);
+        if (h[i] < Landscape.Water + 0.25f) return new Color(0.64f, 0.53f, 0.36f);
+        if (Mathf.Abs(h[i] - Landscape.Height(x, z)) > 0.08f) return Color.Lerp(soil, new Color(0.38f, 0.23f, 0.14f), 0.4f);
+        float yard = Mathf.Clamp01((Vector2.Distance(new Vector2(x, z), new Vector2(34, 36)) - 15f) / 6f);
+        var grass = Color.Lerp(new Color(0.29f, 0.43f, 0.19f), new Color(0.47f, 0.52f, 0.21f), Mathf.PerlinNoise(x * 0.07f + 9f, z * 0.07f));
+        return Color.Lerp(soil, grass, yard * Mathf.Clamp01((n - 0.28f) * 5f));
     }
 
     void Rebuild(int c)
@@ -109,11 +110,12 @@ public class TerrainSystem : MonoBehaviour
                 var b = new Vector3(x, h[I(x, z + 1)], z + 1);
                 var d = new Vector3(x + 1, h[I(x + 1, z)], z);
                 var e = new Vector3(x + 1, h[I(x + 1, z + 1)], z + 1);
-                float slope = Mathf.Max(Mathf.Abs(a.y - e.y), Mathf.Abs(b.y - d.y));
-                Color c1 = Paint(x, z, slope), c2 = Paint(x + 1, z + 1, slope);
+                Color ca = Paint(x, z), cb = Paint(x, z + 1), cd = Paint(x + 1, z), ce = Paint(x + 1, z + 1);
                 v[k] = a; v[k + 1] = b; v[k + 2] = d;
                 v[k + 3] = d; v[k + 4] = b; v[k + 5] = e;
-                for (int j = 0; j < 6; j++) { col[k + j] = j < 3 ? c1 : c2; tri[k + j] = k + j; }
+                col[k] = ca; col[k + 1] = cb; col[k + 2] = cd;
+                col[k + 3] = cd; col[k + 4] = cb; col[k + 5] = ce;
+                for (int j = 0; j < 6; j++) tri[k + j] = k + j;
                 k += 6;
             }
         var m = meshes[c];
@@ -181,6 +183,7 @@ public class TerrainSystem : MonoBehaviour
     public float Dig(Vector3 p, float radius, float floor, float rate)
     {
         float removed = 0;
+        Decor.Clear(p, radius * 0.8f);
         ForCircle(p, radius, (x, z, i, f) =>
         {
             float min = Mathf.Max(floor, rock[i]);
@@ -191,18 +194,28 @@ public class TerrainSystem : MonoBehaviour
         return removed;
     }
 
-    public void Deposit(Vector3 p, float radius, float volume)
+    // Coloca tierra sin superar la altura 'cap'. Devuelve los m³ colocados.
+    public float Deposit(Vector3 p, float radius, float volume, float cap)
     {
         float total = 0;
-        ForCircle(p, radius, (x, z, i, f) => total += f);
-        if (total <= 0) return;
-        ForCircle(p, radius, (x, z, i, f) => { h[i] += volume * f / total; road[i] = 0; Mark(x, z); });
+        ForCircle(p, radius, (x, z, i, f) => { if (h[i] < cap) total += Mathf.Min(1f, f * 2.5f); });
+        if (total <= 0) return 0;
+        float placed = 0;
+        Decor.Clear(p, radius * 0.8f);
+        ForCircle(p, radius, (x, z, i, f) =>
+        {
+            if (h[i] >= cap) return;
+            float add = Mathf.Min(cap - h[i], volume * Mathf.Min(1f, f * 2.5f) / total);
+            h[i] += add; placed += add; road[i] = 0; Mark(x, z);
+        });
+        return placed;
     }
 
     // Aplana y marca como camino. Devuelve las celdas nuevas.
     public int Pave(Vector3 p, float radius, float targetHeight)
     {
         int added = 0;
+        Decor.Clear(p, radius);
         ForCircle(p, radius, (x, z, i, f) =>
         {
             if (h[i] < Landscape.Water + 0.2f) return;
@@ -215,6 +228,7 @@ public class TerrainSystem : MonoBehaviour
 
     public void Blast(Vector3 p, float radius, float depth)
     {
+        Decor.Clear(p, radius + 1f);
         ForCircle(p, radius, (x, z, i, f) =>
         {
             float d = depth * Mathf.Sqrt(f) * UnityEngine.Random.Range(0.75f, 1.15f);

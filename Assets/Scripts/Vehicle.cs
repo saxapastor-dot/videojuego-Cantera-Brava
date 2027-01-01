@@ -9,7 +9,7 @@ public class Vehicle : MonoBehaviour
     public float bladeDirt;
     public float yaw, speed;
 
-    Transform tool, boom, turret, bed;
+    Transform tool, boom, turret, bed, heap;
     Transform[] wheels;
     float toolAnim, digFloor;
     bool digging;
@@ -25,6 +25,8 @@ public class Vehicle : MonoBehaviour
         turret = transform.Find("Turret");
         boom = transform.Find("Turret/Boom");
         bed = transform.Find("Bed");
+        foreach (var t in GetComponentsInChildren<Transform>(true)) if (t.name == "Load") heap = t;
+        if (heap != null) heap.gameObject.SetActive(false);
         var list = new System.Collections.Generic.List<Transform>();
         foreach (Transform c in transform) if (c.name.StartsWith("Wheel")) list.Add(c);
         wheels = list.ToArray();
@@ -33,12 +35,7 @@ public class Vehicle : MonoBehaviour
 
     Vector3 Forward { get { return Quaternion.Euler(0, yaw, 0) * Vector3.forward; } }
 
-    float Ground(Vector3 p)
-    {
-        float deck;
-        if (GameManager.I.bridges.Deck(p.x, p.z, out deck) && transform.position.y > deck - 1f) return deck;
-        return GameManager.I.terrain.HeightAt(p.x, p.z);
-    }
+    float Ground(Vector3 p) { return GameManager.I.terrain.HeightAt(p.x, p.z); }
 
     bool Blocked(Vector3 next, Vector3 move)
     {
@@ -46,8 +43,8 @@ public class Vehicle : MonoBehaviour
         var dir = move.normalized;
         var nose = next + dir * 2.2f;
         float here = Ground(next), ahead = Ground(nose);
-        if (ahead < Landscape.Water - 0.9f) { GameManager.I.Toast("Demasiada profundidad: construye un puente"); return true; }
-        float climb = 1.1f + def.grip * 0.008f + GameManager.I.Data.grip[index] * 0.15f;
+        if (ahead < Landscape.Water - 0.9f) { GameManager.I.Toast("Demasiado hondo: rellena con paladas de tierra"); return true; }
+        float climb = 1.25f + def.grip * 0.008f + GameManager.I.Data.grip[index] * 0.15f;
         if (ahead - here > climb) return true;
         foreach (var o in Obstacle.All)
         {
@@ -92,7 +89,11 @@ public class Vehicle : MonoBehaviour
         var r = new Vector3(f.z, 0, -f.x);
         float hf = Ground(pos + f * 1.8f), hb = Ground(pos - f * 1.8f);
         float hr = Ground(pos + r * 1.2f), hl = Ground(pos - r * 1.2f);
-        float target = (hf + hb + hr + hl) * 0.25f;
+        // Sobre un paso estrecho los laterales pueden asomar al agua: no hunden la máquina
+        float mid = Ground(pos);
+        hf = Mathf.Max(hf, mid - 0.7f); hb = Mathf.Max(hb, mid - 0.7f);
+        hr = Mathf.Max(hr, mid - 0.4f); hl = Mathf.Max(hl, mid - 0.4f);
+        float target = Mathf.Max(mid, (hf + hb + hr + hl) * 0.25f);
         pos.y = Mathf.Lerp(pos.y, target, 10f * dt);
         var up = Vector3.Cross(f * 3.6f + Vector3.up * (hf - hb), r * 2.4f + Vector3.up * (hr - hl)).normalized;
         if (up.y < 0) up = -up;
@@ -125,46 +126,59 @@ public class Vehicle : MonoBehaviour
         }
     }
 
-    // Acción mantenida: cavar / empujar.
-    public void Work(bool held, float dt)
+    public bool CanDig { get { return def.kind == VehicleKind.Topadora || def.kind == VehicleKind.Excavadora || def.kind == VehicleKind.Cargadora; } }
+    float dumpPause;
+
+    // Palanca: abajo (-1) arranca tierra, arriba (+1) la coloca o la entrega.
+    public void Work(float lever, float dt, Crusher[] crushers)
     {
         var terrain = GameManager.I.terrain;
-        var front = transform.position + Forward * 3.4f;
-        if (held && !digging) digFloor = transform.position.y - (def.kind == VehicleKind.Excavadora ? 2.5f : 0.25f);
-        digging = held;
+        bool dig = lever < -0.15f && CanDig;
+        bool dump = lever > 0.15f;
+        float power = 1f + 0.3f * GameManager.I.Data.tool[index];
+        var front = transform.position + Forward * (def.kind == VehicleKind.Excavadora ? 4.6f : 3.6f);
 
-        bool canDig = def.kind == VehicleKind.Topadora || def.kind == VehicleKind.Excavadora || def.kind == VehicleKind.Cargadora;
-        if (held && canDig)
+        if (dig)
         {
-            float power = 1f + 0.3f * GameManager.I.Data.tool[index];
-            if (def.kind == VehicleKind.Cargadora) power *= 0.5f;
-            float v = Load < Capacity ? terrain.Dig(front, 2f, digFloor, dt * power * 0.9f) : 0;
-            if (v > 0)
+            float depth = -lever * (def.kind == VehicleKind.Excavadora ? 3.2f : 1.5f);
+            if (!digging) digFloor = transform.position.y - depth;
+            float floor = Mathf.Min(digFloor, transform.position.y - depth * 0.6f);
+            float room = Capacity - Load;
+            if (room > 0.05f)
             {
-                bladeDirt += v;
-                GameManager.I.Progress(Goal.Dig, Mat.Tierra, v);
-                if (Random.value < dt * 12f) Effects.I.Dust(front, new Color(0.6f, 0.4f, 0.22f, 0.9f), 3);
+                float v = terrain.Dig(front, def.kind == VehicleKind.Excavadora ? 2.8f : 3.2f, floor, dt * power * 3f * -lever);
+                if (v > 0)
+                {
+                    bladeDirt += Mathf.Min(v, room);
+                    GameManager.I.Progress(Goal.Dig, Mat.Tierra, v);
+                    if (Random.value < dt * 20f) Effects.I.Dust(front, new Color(0.55f, 0.37f, 0.22f, 0.9f), 4);
+                }
+                else if (terrain.IsRock(front)) GameManager.I.Toast("Es roca: usa el taladro y la dinamita");
             }
-            else if (terrain.IsRock(front)) GameManager.I.Toast("Es roca: usa el taladro y la dinamita");
+            else GameManager.I.Toast("Carga llena: sube la palanca para soltar");
         }
-        // La topadora deja la tierra al levantar la pala
-        if (!held && bladeDirt > 0.01f && def.kind == VehicleKind.Topadora)
-        {
-            terrain.Deposit(transform.position + Forward * 5f, 3f, bladeDirt);
-            bladeDirt = 0;
-        }
+        digging = dig;
 
-        toolAnim = Mathf.MoveTowards(toolAnim, held ? 1f : 0f, dt * 2.5f);
-        if (def.kind == VehicleKind.Topadora && tool != null) tool.localPosition = new Vector3(0, 0.25f - toolAnim * 0.3f, 0);
-        if (def.kind == VehicleKind.Cargadora && tool != null) tool.localRotation = Quaternion.Euler(Load > 0 && !held ? -14f : toolAnim * 12f, 0, 0);
-        if (boom != null) boom.localRotation = Quaternion.Euler(toolAnim * 22f + (held ? Mathf.Sin(Time.time * 4f) * 8f : 0), 0, 0);
-        if (turret != null && !held) turret.localRotation = Quaternion.Slerp(turret.localRotation, Quaternion.identity, dt * 3f);
+        dumpPause -= dt;
+        if (dump && Load > 0.01f && dumpPause <= 0) Dump(lever * 45f * dt, crushers);
+
+        toolAnim = Mathf.MoveTowards(toolAnim, lever, dt * 2.5f);
+        float down = Mathf.Max(0, -toolAnim), up = Mathf.Max(0, toolAnim);
+        if (def.kind == VehicleKind.Topadora && tool != null) tool.localPosition = new Vector3(0, 0.25f - down * 0.35f + up * 0.7f, 0);
+        if (def.kind == VehicleKind.Cargadora && tool != null) tool.localRotation = Quaternion.Euler(down * 11f - up * 26f, 0, 0);
+        if (boom != null) boom.localRotation = Quaternion.Euler(down * 20f - up * 16f + (dig ? Mathf.Sin(Time.time * 5f) * 7f : 0), 0, 0);
+        if (bed != null) bed.localRotation = Quaternion.Slerp(bed.localRotation, Quaternion.Euler(dump && Load > 0 ? -38f : 0, 0, 0), dt * 4f);
+        if (heap != null)
+        {
+            float fill = Capacity > 0 ? Mathf.Clamp01(Load / Capacity) : 0;
+            heap.gameObject.SetActive(fill > 0.02f);
+            heap.localScale = Vector3.one * (0.35f + 0.65f * fill);
+        }
     }
 
-    // Vuelca la carga: en la trituradora se cobra; en otro sitio la tierra vuelve al suelo.
-    public void Unload(Crusher[] crushers)
+    void Dump(float amount, Crusher[] crushers)
     {
-        if (bed != null) { bed.localRotation = Quaternion.Euler(-35f, 0, 0); Invoke("BedDown", 1.2f); }
+        // 1) Trituradora cercana: se vende
         foreach (var c in crushers)
         {
             if (Vector3.Distance(c.transform.position, transform.position) > c.radius) continue;
@@ -179,20 +193,38 @@ public class Vehicle : MonoBehaviour
                 if (m == 0) bladeDirt = 0;
                 any = true;
             }
-            if (!any) GameManager.I.Toast(c.gold ? "Aquí solo se lava oro" : "El oro va a la lavadora dorada");
-            else Sfx.I.Play(Sfx.I.build, 1f);
+            if (any) Sfx.I.Play(Sfx.I.build, 1f);
+            else GameManager.I.Toast(c.gold ? "Aquí solo se lava oro" : "El oro va a la lavadora dorada");
+            dumpPause = 1f;
             return;
         }
-        if (cargo[0] + bladeDirt > 0)
-        {
-            GameManager.I.terrain.Deposit(transform.position - Forward * 4f, 2.5f, cargo[0] + bladeDirt);
-            cargo[0] = 0;
-            bladeDirt = 0;
-        }
-        else GameManager.I.Toast("Acércate a una trituradora para descargar");
-    }
 
-    void BedDown() { if (bed != null) bed.localRotation = Quaternion.identity; }
+        float dirt = bladeDirt + cargo[0];
+        if (dirt <= 0.01f) { GameManager.I.Toast("Las piedras se descargan en la trituradora"); dumpPause = 2f; return; }
+        amount = Mathf.Min(amount, dirt);
+
+        // 2) Un volquete delante: se carga
+        var mouth = transform.position + Forward * 4.5f;
+        var truck = GameManager.I.TruckNear(mouth, this);
+        float placed;
+        if (truck != null && truck.Load < truck.Capacity)
+        {
+            placed = Mathf.Min(amount, truck.Capacity - truck.Load);
+            truck.bladeDirt += placed;
+        }
+        else
+        {
+            // 3) Al suelo (o al río, para hacer un paso)
+            float cap = Mathf.Max(transform.position.y + 0.35f, 0.1f);
+            var spot = def.kind == VehicleKind.Volquete ? transform.position - Forward * 5f : mouth;
+            placed = GameManager.I.terrain.Deposit(spot, 3.2f, amount, cap);
+            if (placed <= 0.001f) { GameManager.I.Toast("Aquí ya está lleno: avanza un poco"); dumpPause = 0.6f; return; }
+            if (Random.value < 0.25f) Effects.I.Dust(spot + Vector3.up, new Color(0.55f, 0.37f, 0.22f, 0.9f), 3);
+        }
+        float fromBlade = Mathf.Min(bladeDirt, placed);
+        bladeDirt -= fromBlade;
+        cargo[0] = Mathf.Max(0, cargo[0] - (placed - fromBlade));
+    }
 
     public int Pave()
     {

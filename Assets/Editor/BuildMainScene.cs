@@ -33,10 +33,12 @@ public static class BuildMainScene
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.color = new Color(1f, 0.90f, 0.72f);
-        sun.intensity = 1.15f;
+        sun.intensity = 1.1f;
         sun.shadows = LightShadows.Soft;
-        sun.shadowStrength = 0.75f;
-        sun.transform.rotation = Quaternion.Euler(42f, -35f, 0);
+        sun.shadowStrength = 0.65f;
+        sun.shadowBias = 0.06f;
+        sun.shadowNormalBias = 0.5f;
+        sun.transform.rotation = Quaternion.Euler(46f, -35f, 0);
 
         var sky = new Color(0.66f, 0.74f, 0.88f);
         RenderSettings.ambientMode = AmbientMode.Trilight;
@@ -60,7 +62,8 @@ public static class BuildMainScene
         var rig = cam.gameObject.AddComponent<CameraRig>();
         cam.transform.position = Landscape.Yard + new Vector3(5, 6, 12);
 
-        var crushers = PlaceWorld();
+        GameObject platform;
+        var crushers = PlaceWorld(out platform);
 
         new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
         var canvasGo = new GameObject("Canvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -76,6 +79,7 @@ public static class BuildMainScene
         gm.cameraRig = rig;
         gm.ui = ui;
         gm.crushers = crushers;
+        gm.platform = platform;
 
         System.IO.Directory.CreateDirectory("Assets/Scenes");
         if (!EditorSceneManager.SaveScene(scene, ScenePath)) throw new Exception("No se pudo guardar la escena");
@@ -97,7 +101,7 @@ public static class BuildMainScene
         return go;
     }
 
-    static Crusher[] PlaceWorld()
+    static Crusher[] PlaceWorld(out GameObject platform)
     {
         var world = new GameObject("World").transform;
         var a = Place("Crusher", Landscape.CrusherStone, 20, 1, world).GetComponent<Crusher>();
@@ -107,28 +111,46 @@ public static class BuildMainScene
         Place("Cabin", yard + new Vector3(-16, 0, 6), 20, 1, world);
         Place("LightTower", yard + new Vector3(-11, 0, -10), 0, 1, world);
         Place("LightTower", yard + new Vector3(15, 0, -8), 0, 1, world);
-        // Plataforma del escaparate bajo la máquina elegible (posiciones iguales que en GameManager)
-        for (int i = 0; i < 5; i++) Place("Platform", yard + new Vector3((i - 2) * 7f, 0, -4f), 0, 0.8f, world);
+        // Plataforma del escaparate: GameManager la mueve bajo la máquina elegida y la oculta al jugar
+        platform = Place("Platform", yard + new Vector3(0, 0, -4f), 0, 0.85f, world);
 
+        var scenery = new GameObject("Scenery").transform;
         var rnd = new System.Random(1234);
+        System.Func<float> next = () => (float)rnd.NextDouble();
+        System.Func<float, float, Vector3> spot = (min, max) => new Vector3(min + next() * (Landscape.Size - min * 2), 0, min + next() * (Landscape.Size - min * 2));
+        var yard2 = new Vector2(34, 38);
+
+        // Bosque: pinos en grupos y algunos árboles de hoja
         int trees = 0;
-        for (int tries = 0; tries < 4000 && trees < 320; tries++)
+        for (int tries = 0; tries < 6000 && trees < 360; tries++)
         {
-            float x = 2 + (float)rnd.NextDouble() * (Landscape.Size - 4);
-            float z = 2 + (float)rnd.NextDouble() * (Landscape.Size - 4);
-            if (Vector2.Distance(new Vector2(x, z), new Vector2(34, 38)) < 23f) continue;
-            if (Mathf.Abs(z - Landscape.RiverZ(x)) < 9f || Landscape.Mountains(x, z) > 4f) continue;
-            if (Mathf.PerlinNoise(x * 0.06f + 5f, z * 0.06f + 5f) < 0.45f) continue;
-            Place(rnd.NextDouble() < 0.65 ? "Pine" : "Birch", new Vector3(x, 0, z), rnd.Next(360), 0.8f + (float)rnd.NextDouble() * 0.6f, world);
+            var p = spot(2, 0);
+            if (Vector2.Distance(new Vector2(p.x, p.z), yard2) < 25f) continue;
+            if (Mathf.Abs(p.z - Landscape.RiverZ(p.x)) < 9f || Landscape.Mountains(p.x, p.z) > 4f) continue;
+            if (Mathf.PerlinNoise(p.x * 0.06f + 5f, p.z * 0.06f + 5f) < 0.45f) continue;
+            string kind = next() < 0.75f ? "Pine" + rnd.Next(6) : "Leaf" + rnd.Next(4);
+            Place(kind, p, rnd.Next(360), 0.8f + next() * 0.5f, scenery);
             trees++;
         }
-        for (int i = 0; i < 40; i++)
+        for (int i = 0; i < 45; i++)
         {
-            float x = 5 + (float)rnd.NextDouble() * (Landscape.Size - 10);
-            float z = 5 + (float)rnd.NextDouble() * (Landscape.Size - 10);
-            if (Vector2.Distance(new Vector2(x, z), new Vector2(34, 38)) < 22f) continue;
-            if (Mathf.Abs(z - Landscape.RiverZ(x)) < 6f) continue;
-            Place("Boulder", new Vector3(x, 0, z), rnd.Next(360), 0.6f + (float)rnd.NextDouble() * 0.6f, world);
+            var p = spot(5, 0);
+            if (Vector2.Distance(new Vector2(p.x, p.z), yard2) < 22f || Mathf.Abs(p.z - Landscape.RiverZ(p.x)) < 6f) continue;
+            Place("Boulder" + rnd.Next(3), p, rnd.Next(360), 0.6f + next() * 0.6f, scenery);
+        }
+
+        // Hierba, matas y adornos
+        string[] decor = { "Grass0", "Grass1", "Grass0", "Grass1", "Grass0", "Bush", "Flower0", "Flower1", "Pebbles", "Grass1", "Stump", "Log" };
+        int placed = 0;
+        for (int tries = 0; tries < 9000 && placed < 1100; tries++)
+        {
+            var p = spot(2, 0);
+            float toYard = Vector2.Distance(new Vector2(p.x, p.z), yard2);
+            if (toYard < 16f || Mathf.Abs(p.z - Landscape.RiverZ(p.x)) < 7f || Landscape.Mountains(p.x, p.z) > 2f) continue;
+            var kind = decor[rnd.Next(decor.Length)];
+            if ((kind == "Log" || kind == "Stump") && next() < 0.7f) continue;
+            Place(kind, p, rnd.Next(360), 0.8f + next() * 0.5f, scenery);
+            placed++;
         }
         return new[] { a, b };
     }

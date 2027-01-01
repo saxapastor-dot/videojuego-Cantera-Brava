@@ -114,6 +114,67 @@ public class MeshKit
             Tri(p[f[i]], p[f[i + 1]], p[f[i + 2]], rnd.NextDouble() < 0.35 ? alt : col, center);
     }
 
+    // Caja con todas las aristas y esquinas achaflanadas, con giro opcional.
+    public void Block(Vector3 center, Vector3 size, Color col, float bevel, Quaternion rot)
+    {
+        var h = size * 0.5f;
+        bevel = Mathf.Min(bevel, Mathf.Min(h.x, Mathf.Min(h.y, h.z)) * 0.8f);
+        var p = new Vector3[8, 3];
+        for (int i = 0; i < 8; i++)
+        {
+            float sx = (i & 1) == 0 ? -1 : 1, sy = (i & 2) == 0 ? -1 : 1, sz = (i & 4) == 0 ? -1 : 1;
+            p[i, 0] = center + rot * new Vector3(sx * h.x, sy * (h.y - bevel), sz * (h.z - bevel));
+            p[i, 1] = center + rot * new Vector3(sx * (h.x - bevel), sy * h.y, sz * (h.z - bevel));
+            p[i, 2] = center + rot * new Vector3(sx * (h.x - bevel), sy * (h.y - bevel), sz * h.z);
+            Tri(p[i, 0], p[i, 1], p[i, 2], col, center);
+        }
+        for (int axis = 0; axis < 3; axis++)
+        {
+            int bit = 1 << axis, b1 = 1 << ((axis + 1) % 3), b2 = 1 << ((axis + 2) % 3);
+            // caras
+            foreach (int side in new[] { 0, bit })
+                Quad(p[side, axis], p[side | b1, axis], p[side | b1 | b2, axis], p[side | b2, axis], col, center);
+            // aristas paralelas a este eje
+            int a1 = (axis + 1) % 3, a2 = (axis + 2) % 3;
+            foreach (int c in new[] { 0, b1, b2, b1 | b2 })
+                Quad(p[c, a1], p[c | bit, a1], p[c | bit, a2], p[c, a2], col, center);
+        }
+    }
+
+    public void Block(Vector3 center, Vector3 size, Color col, float bevel = 0.08f) { Block(center, size, col, bevel, Quaternion.identity); }
+
+    // Pieza de revolución alrededor del eje X. Perfil: (x, radio).
+    public void Revolve(Vector3 center, Vector2[] profile, int sides, Color col)
+    {
+        for (int j = 0; j < profile.Length - 1; j++)
+        {
+            Vector2 a = profile[j], b = profile[j + 1];
+            for (int i = 0; i < sides; i++)
+            {
+                float t0 = i * Mathf.PI * 2 / sides, t1 = (i + 1) * Mathf.PI * 2 / sides;
+                var d0 = new Vector3(0, Mathf.Sin(t0), Mathf.Cos(t0));
+                var d1 = new Vector3(0, Mathf.Sin(t1), Mathf.Cos(t1));
+                var p0 = center + new Vector3(a.x, 0, 0) + d0 * a.y; var p1 = center + new Vector3(a.x, 0, 0) + d1 * a.y;
+                var q0 = center + new Vector3(b.x, 0, 0) + d0 * b.y; var q1 = center + new Vector3(b.x, 0, 0) + d1 * b.y;
+                var inside = center + new Vector3((a.x + b.x) * 0.5f, 0, 0);
+                Quad(p0, p1, q1, q0, col, inside);
+            }
+        }
+    }
+
+    // Triángulo que respeta el orden original (para mallas importadas).
+    public void Raw(Vector3 a, Vector3 b, Vector3 d, Color col)
+    {
+        var normal = Vector3.Cross(b - a, d - a);
+        if (normal.sqrMagnitude < 1e-12f) return;
+        normal.Normalize();
+        int i = v.Count;
+        v.Add(a); v.Add(b); v.Add(d);
+        for (int k = 0; k < 3; k++) { n.Add(normal); c.Add(col); }
+        uv.Add(new Vector2(a.x, a.z)); uv.Add(new Vector2(b.x, b.z)); uv.Add(new Vector2(d.x, d.z));
+        t.Add(i); t.Add(i + 1); t.Add(i + 2);
+    }
+
     public Mesh ToMesh(string name)
     {
         var m = new Mesh { name = name };

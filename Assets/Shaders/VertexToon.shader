@@ -29,15 +29,19 @@ Shader "Cantera/VertexToon"
                 UNITY_TRANSFER_FOG(o, o.pos);
                 return o;
             }
-            float hash(float3 p) { return frac(sin(dot(p, float3(12.9898,78.233,37.719))) * 43758.5453); }
+            // El alfa del color de vértice es el brillo: 1 mate, menor reluciente
             fixed4 frag(v2f i) : SV_Target
             {
-                float ndl = dot(normalize(i.n), _WorldSpaceLightPos0.xyz);
-                float band = smoothstep(-0.05, 0.1, ndl) * 0.65 + smoothstep(0.55, 0.65, ndl) * 0.35;
+                float3 n = normalize(i.n);
+                float ndl = dot(n, _WorldSpaceLightPos0.xyz);
+                float band = smoothstep(-0.15, 0.35, ndl) * 0.7 + smoothstep(0.5, 0.75, ndl) * 0.3;
                 float sh = SHADOW_ATTENUATION(i);
-                float3 light = ShadeSH9(float4(normalize(i.n),1)) + _LightColor0.rgb * band * sh;
-                float grain = 0.96 + 0.08 * hash(floor(i.wp * 3.0));
-                fixed4 c = fixed4(i.color.rgb * light * grain, 1);
+                float3 light = ShadeSH9(float4(n,1)) * 0.9 + _LightColor0.rgb * band * sh * 0.68;
+                float3 view = normalize(_WorldSpaceCameraPos - i.wp);
+                float gloss = saturate(1.0 - i.color.a);
+                float spec = pow(saturate(dot(n, normalize(view + _WorldSpaceLightPos0.xyz))), 40.0) * gloss * sh * 0.8;
+                float rim = pow(1.0 - saturate(dot(n, view)), 4.0) * gloss * 0.25;
+                fixed4 c = fixed4(i.color.rgb * light + _LightColor0.rgb * spec + rim, 1);
                 UNITY_APPLY_FOG(i.fogCoord, c);
                 return c;
             }

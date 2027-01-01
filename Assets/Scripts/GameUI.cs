@@ -6,6 +6,7 @@ public class GameUI : MonoBehaviour
 {
     public Joystick stick;
     public HoldButton action;
+    public Lever lever;
 
     GameManager gm;
     RectTransform screen;
@@ -27,36 +28,38 @@ public class GameUI : MonoBehaviour
         missionFill = null;
         stick = null;
         action = null;
+        lever = null;
         return screen;
     }
 
     void Header(string title, UnityEngine.Events.UnityAction back)
     {
-        UIKit.Button(screen, "<", UIKit.Slate2, TL, new Vector2(30, -24), new Vector2(80, 80), back);
-        var p = UIKit.Panel(screen, TL, new Vector2(122, -24), new Vector2(360, 80), UIKit.Slate);
-        UIKit.Label(p.transform, title, 34, UIKit.Ice, C, Vector2.zero, new Vector2(330, 70), TextAnchor.MiddleLeft);
+        UIKit.IconButton(screen, "back", "", UIKit.Slate2, TL, new Vector2(28, -24), 80, back);
+        var p = UIKit.Panel(screen, TL, new Vector2(120, -24), new Vector2(340, 80), UIKit.Slate);
+        UIKit.Img(p.transform, UIKit.Round, UIKit.Amber, new Vector2(0, 0.5f), new Vector2(14, 0), new Vector2(10, 48));
+        UIKit.Label(p.transform, title.ToUpper(), 40, UIKit.Ice, C, new Vector2(14, 0), new Vector2(290, 70), TextAnchor.MiddleLeft);
         Wallet();
     }
 
     void Wallet()
     {
-        var p = UIKit.Panel(screen, TR, new Vector2(-30, -24), new Vector2(430, 80), UIKit.Slate);
-        money = UIKit.Label(p.transform, "", 28, UIKit.Mint, C, Vector2.zero, new Vector2(400, 70), TextAnchor.MiddleCenter);
+        var p = UIKit.Panel(screen, TR, new Vector2(-28, -24), new Vector2(390, 80), UIKit.Slate);
+        money = UIKit.Label(p.transform, "", 34, UIKit.Amber, C, Vector2.zero, new Vector2(370, 70), TextAnchor.MiddleCenter);
         RefreshMoney();
     }
 
     void RefreshMoney()
     {
-        if (money != null) money.text = "Nivel " + gm.Data.Level + "  ·  " + (gm.Data.xp % 200) + "/200 XP  ·  $" + gm.Data.money;
+        if (money != null) money.text = "NIVEL " + gm.Data.Level + "   " + (gm.Data.xp % 200) + "/200 XP   $" + gm.Data.money;
     }
 
     public void Title()
     {
         var s = Begin();
         var p = UIKit.Panel(s, TL, new Vector2(70, -130), new Vector2(620, 220), UIKit.Slate);
-        UIKit.Panel(p.transform, TL, new Vector2(30, -24), new Vector2(110, 12), UIKit.Coral);
-        UIKit.Label(p.transform, "CANTERA\nBRAVA", 72, UIKit.Ice, C, new Vector2(0, -10), new Vector2(560, 180), TextAnchor.MiddleLeft);
-        UIKit.Button(s, "TOCA PARA EMPEZAR", UIKit.Coral, BL, new Vector2(70, 110), new Vector2(460, 110), Home);
+        UIKit.Img(p.transform, UIKit.Round, UIKit.Amber, TL, new Vector2(30, -20), new Vector2(150, 14));
+        UIKit.Label(p.transform, "CANTERA\nBRAVA", 96, UIKit.Ice, C, new Vector2(0, -10), new Vector2(560, 180), TextAnchor.MiddleLeft);
+        UIKit.Button(s, "TOCA PARA EMPEZAR", UIKit.Amber, BL, new Vector2(70, 110), new Vector2(460, 110), Home);
     }
 
     public void Home()
@@ -82,8 +85,8 @@ public class GameUI : MonoBehaviour
         UIKit.Button(s, "TRABAJOS", UIKit.Slate2, TR, new Vector2(-30, -124), new Vector2(240, 90), () => Jobs(gm.NextMission()));
         UIKit.Button(s, "GARAJE", UIKit.Slate2, TR, new Vector2(-30, -226), new Vector2(240, 90), () => Garage(gm.Data.vehicle));
         UIKit.Button(s, "MEJORAS", UIKit.Slate2, TR, new Vector2(-30, -328), new Vector2(240, 90), Workshop);
-        UIKit.Button(s, "Reiniciar mapa", UIKit.Slate, TR, new Vector2(-30, -430), new Vector2(240, 70), gm.ResetWorld);
-        UIKit.Button(s, "A TRABAJAR  >", UIKit.Coral, BR, new Vector2(-30, 30), new Vector2(380, 120), () => gm.StartJob(gm.NextMission()));
+        UIKit.Button(s, "AJUSTES", UIKit.Slate2, TR, new Vector2(-30, -430), new Vector2(240, 90), () => Options(false));
+        UIKit.Button(s, "A TRABAJAR", UIKit.Amber, BR, new Vector2(-30, 30), new Vector2(380, 120), () => gm.StartJob(gm.NextMission()));
         UIKit.Button(s, "Excavar libre", UIKit.Slate2, BR, new Vector2(-430, 30), new Vector2(250, 90), () => gm.StartJob(-1));
     }
 
@@ -109,7 +112,7 @@ public class GameUI : MonoBehaviour
         UIKit.Label(d.transform, md.client, 22, UIKit.Coral, TC, new Vector2(0, -108), new Vector2(420, 30), TextAnchor.MiddleCenter);
         UIKit.Label(d.transform, md.desc + "\n\nObjetivo: " + md.target + Unit(md), 24, UIKit.Muted, TC, new Vector2(0, -160), new Vector2(400, 230), TextAnchor.UpperCenter);
         UIKit.Label(d.transform, "$" + md.pay + "   ·   " + md.xp + " XP", 36, UIKit.Mint, BC, new Vector2(0, 140), new Vector2(420, 50), TextAnchor.MiddleCenter);
-        UIKit.Button(d.transform, "ACEPTAR", UIKit.Coral, BC, new Vector2(0, 24), new Vector2(400, 100), () => gm.StartJob(jobSel));
+        UIKit.Button(d.transform, "ACEPTAR", UIKit.Amber, BC, new Vector2(0, 24), new Vector2(400, 100), () => gm.StartJob(jobSel));
     }
 
     static string Unit(MissionDef m)
@@ -131,7 +134,7 @@ public class GameUI : MonoBehaviour
         UIKit.Label(p.transform, def.name, 40, UIKit.Ice, TL, new Vector2(24, -16), new Vector2(390, 50), TextAnchor.MiddleLeft);
         UIKit.Label(p.transform, def.type + " — " + def.desc, 20, UIKit.Muted, TL, new Vector2(24, -74), new Vector2(390, 80), TextAnchor.UpperLeft);
         string[] names = { "Potencia", "Velocidad", "Agarre", "Carga" };
-        float[] values = { def.power / 100f, def.speed / 12f, def.grip / 100f, def.capacity / 18f };
+        float[] values = { def.power / 100f, def.speed / 12f, def.grip / 100f, def.capacity / 144f };
         for (int i = 0; i < 4; i++)
         {
             UIKit.Label(p.transform, names[i], 22, UIKit.Ice, TL, new Vector2(24, -170 - i * 58), new Vector2(140, 30), TextAnchor.MiddleLeft);
@@ -185,53 +188,99 @@ public class GameUI : MonoBehaviour
     public void Hud()
     {
         var s = Begin();
-        UIKit.Stretch(s, "LookPad").gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0);
-        s.Find("LookPad").gameObject.AddComponent<LookPad>();
+        var pad = UIKit.Stretch(s, "LookPad").gameObject;
+        pad.AddComponent<Image>().color = new Color(0, 0, 0, 0);
+        pad.AddComponent<LookPad>();
 
-        UIKit.Button(s, "II", UIKit.Slate, TL, new Vector2(30, -24), new Vector2(80, 80), Pause);
-        Wallet();
+        UIKit.IconButton(s, "pause", "", UIKit.Slate, TL, new Vector2(28, -24), 76, Pause);
+        var w = UIKit.Panel(s, TL, new Vector2(116, -24), new Vector2(300, 76), UIKit.Slate);
+        money = UIKit.Label(w.transform, "", 30, UIKit.Amber, C, Vector2.zero, new Vector2(290, 70), TextAnchor.MiddleCenter);
 
-        var mp = UIKit.Panel(s, TC, new Vector2(0, -24), new Vector2(520, 110), UIKit.Slate);
-        mission = UIKit.Label(mp.transform, "", 22, UIKit.Ice, TC, new Vector2(0, -10), new Vector2(490, 70), TextAnchor.MiddleCenter);
-        var back = UIKit.Panel(mp.transform, BC, new Vector2(0, 14), new Vector2(480, 14), new Color(0, 0, 0, 0.5f));
-        missionFill = UIKit.Panel(back.transform, new Vector2(0, 0.5f), Vector2.zero, new Vector2(14, 14), UIKit.Mint);
+        var mp = UIKit.Panel(s, TR, new Vector2(-28, -24), new Vector2(390, 112), UIKit.Slate);
+        mission = UIKit.Label(mp.transform, "", 27, UIKit.Ice, TC, new Vector2(0, -6), new Vector2(370, 72), TextAnchor.MiddleCenter);
+        var back = UIKit.Img(mp.transform, UIKit.Round, new Color(0, 0, 0, 0.5f), BC, new Vector2(0, 14), new Vector2(350, 14));
+        missionFill = UIKit.Img(back.transform, UIKit.Round, UIKit.Amber, new Vector2(0, 0.5f), Vector2.zero, new Vector2(14, 14));
 
-        var area = UIKit.Panel(s, BL, new Vector2(40, 40), new Vector2(270, 270), new Color(0.08f, 0.12f, 0.18f, 0.4f));
-        area.sprite = UIKit.Circle;
-        area.type = Image.Type.Simple;
+        var area = UIKit.Img(s, UIKit.Circle, new Color(0.07f, 0.09f, 0.13f, 0.38f), BL, new Vector2(56, 44), new Vector2(240, 240));
+        area.raycastTarget = true;
         stick = area.gameObject.AddComponent<Joystick>();
-        var knob = UIKit.Panel(area.transform, C, Vector2.zero, new Vector2(110, 110), UIKit.Coral);
-        knob.sprite = UIKit.Circle;
-        knob.type = Image.Type.Simple;
-        knob.raycastTarget = false;
+        var knob = UIKit.Img(area.transform, UIKit.Circle, new Color(1f, 0.72f, 0.1f, 0.92f), C, Vector2.zero, new Vector2(100, 100));
         stick.knob = knob.rectTransform;
 
-        var ip = UIKit.Panel(s, BC, new Vector2(0, 20), new Vector2(520, 70), UIKit.Slate);
-        info = UIKit.Label(ip.transform, "", 22, UIKit.Ice, C, Vector2.zero, new Vector2(500, 64), TextAnchor.MiddleCenter);
-        toast = UIKit.Label(s, "", 30, UIKit.Ice, TC, new Vector2(0, -150), new Vector2(900, 50), TextAnchor.MiddleCenter);
-        toast.gameObject.AddComponent<Shadow>();
+        var ip = UIKit.Panel(s, BC, new Vector2(0, 20), new Vector2(460, 58), UIKit.Slate);
+        info = UIKit.Label(ip.transform, "", 27, UIKit.Ice, C, Vector2.zero, new Vector2(450, 54), TextAnchor.MiddleCenter);
+        toast = UIKit.Label(s, "", 36, UIKit.Ice, TC, new Vector2(0, -150), new Vector2(760, 50), TextAnchor.MiddleCenter);
+        toast.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.8f);
 
-        var size = new Vector2(190, 110);
+        UIKit.IconButton(s, "gear", "", UIKit.Slate, TR, new Vector2(-28, -152), 84, () => { Time.timeScale = 0; Options(true); });
         if (gm.OnFoot)
         {
-            action = UIKit.Button(s, "TALADRO\n(mantener)", UIKit.Coral, BR, new Vector2(-30, 40), new Vector2(230, 150), null).gameObject.AddComponent<HoldButton>();
-            fuse = UIKit.Button(s, "DINAMITA\n" + gm.Data.dynamite, UIKit.Slate2, BR, new Vector2(-280, 40), size,
+            UIKit.IconButton(s, "truck", "SUBIR", UIKit.Slate, TR, new Vector2(-124, -152), 84, gm.ToggleFoot);
+            action = UIKit.Button(s, "TALADRO\nmantener", UIKit.Amber, BR, new Vector2(-36, 44), new Vector2(190, 170), null).gameObject.AddComponent<HoldButton>();
+            fuse = UIKit.Button(s, "DINAMITA\n" + gm.Data.dynamite, UIKit.Coral, BR, new Vector2(-246, 44), new Vector2(180, 120),
                 () => gm.blasting.PlaceDynamite(gm.worker)).GetComponentInChildren<Text>();
-            UIKit.Button(s, "SUBIR", UIKit.Slate2, TR, new Vector2(-30, -124), size, gm.ToggleFoot);
         }
         else
         {
-            var def = gm.current.def;
-            string verb = def.kind == VehicleKind.Topadora ? "EMPUJAR" : "CAVAR";
-            if (def.kind != VehicleKind.Volquete && def.kind != VehicleKind.Rodillo)
-                action = UIKit.Button(s, verb + "\n(mantener)", UIKit.Coral, BR, new Vector2(-30, 40), new Vector2(230, 150), null).gameObject.AddComponent<HoldButton>();
-            UIKit.Button(s, "DESCARGAR", UIKit.Slate2, BR, new Vector2(-280, 40), size, () => gm.current.Unload(gm.crushers));
-            UIKit.Button(s, gm.Paving ? "CAMINO\nsí" : "CAMINO\nno", gm.Paving ? UIKit.Mint : UIKit.Slate2, BR, new Vector2(-30, 210), size, () => { gm.Paving = !gm.Paving; Hud(); });
-            UIKit.Button(s, "PUENTE\n$" + Bridges.Cost, UIKit.Slate2, BR, new Vector2(-240, 210), size, gm.BuildBridge);
-            UIKit.Button(s, "BAJAR", UIKit.Slate2, TR, new Vector2(-30, -124), size, gm.ToggleFoot);
-            UIKit.Button(s, "CAMBIAR", UIKit.Slate2, TR, new Vector2(-240, -124), size, gm.NextVehicle);
+            UIKit.IconButton(s, "exit", "BAJAR", UIKit.Slate, TR, new Vector2(-124, -152), 84, gm.ToggleFoot);
+            UIKit.IconButton(s, "swap", "CAMBIAR", UIKit.Slate, TR, new Vector2(-220, -152), 84, gm.NextVehicle);
+            UIKit.IconButton(s, "road", "CAMINO", gm.Paving ? UIKit.Mint : UIKit.Slate, TR, new Vector2(-316, -152), 84, () => { gm.Paving = !gm.Paving; Hud(); });
+            if (gm.current.def.capacity > 0) BuildLever(s, gm.current.CanDig);
         }
         RefreshMoney();
+    }
+
+    void BuildLever(Transform s, bool canDig)
+    {
+        var body = UIKit.Panel(s, BR, new Vector2(-36, 34), new Vector2(150, 390), UIKit.Slate);
+        UIKit.Label(body.transform, "SOLTAR", 28, UIKit.Ice, TC, new Vector2(0, -8), new Vector2(140, 36), TextAnchor.MiddleCenter);
+        UIKit.Label(body.transform, canDig ? "CAVAR" : "—", 28, UIKit.Amber, BC, new Vector2(0, 8), new Vector2(140, 36), TextAnchor.MiddleCenter);
+        UIKit.Img(body.transform, UIKit.Round, new Color(0, 0, 0, 0.7f), C, Vector2.zero, new Vector2(26, 270));
+        UIKit.Img(body.transform, UIKit.Round, UIKit.Muted, C, Vector2.zero, new Vector2(70, 6));
+        UIKit.Img(body.transform, UIKit.Icon("up"), UIKit.Muted, C, new Vector2(-48, 88), new Vector2(34, 34));
+        UIKit.Img(body.transform, UIKit.Icon("down"), UIKit.Muted, C, new Vector2(-48, -88), new Vector2(34, 34));
+        var handle = UIKit.Img(body.transform, UIKit.Round, UIKit.Amber, C, Vector2.zero, new Vector2(112, 62));
+        for (int i = -1; i <= 1; i++) UIKit.Img(handle.transform, UIKit.Round, UIKit.Ink, C, new Vector2(0, i * 13), new Vector2(66, 6));
+        lever = body.gameObject.AddComponent<Lever>();
+        lever.handle = handle.rectTransform;
+        lever.travel = 120f;
+    }
+
+    // Ajustes: sonido, gráficos, cámara y mapa
+    public void Options(bool fromGame)
+    {
+        var s = Begin();
+        var dim = UIKit.Stretch(s, "Dim").gameObject.AddComponent<Image>();
+        dim.color = new Color(0, 0, 0, 0.55f);
+        var p = UIKit.Panel(s, C, Vector2.zero, new Vector2(860, 660), UIKit.Slate);
+        UIKit.Label(p.transform, "AJUSTES", 52, UIKit.Amber, TC, new Vector2(0, -16), new Vector2(800, 70), TextAnchor.MiddleCenter);
+
+        Stepper(p.transform, 0, "Sonido", Percent(Settings.Volume), d => Settings.Volume = Mathf.Clamp01(Settings.Volume + d * 0.2f), fromGame);
+        Stepper(p.transform, 1, "Motor", Percent(Settings.EngineVolume), d => Settings.EngineVolume = Mathf.Clamp01(Settings.EngineVolume + d * 0.2f), fromGame);
+        Stepper(p.transform, 2, "Gráficos", new[] { "BAJOS", "MEDIOS", "ALTOS" }[Settings.Quality], d => Settings.Quality = Mathf.Clamp(Settings.Quality + d, 0, 2), fromGame);
+        Stepper(p.transform, 3, "Sensibilidad de cámara", Percent(Settings.Sensitivity), d => Settings.Sensitivity = Mathf.Clamp(Settings.Sensitivity + d * 0.2f, 0.4f, 2f), fromGame);
+        Stepper(p.transform, 4, "Fotogramas por segundo", Settings.Fps60 ? "60" : "30", d => Settings.Fps60 = d > 0, fromGame);
+
+        UIKit.Button(p.transform, "VOLVER", UIKit.Amber, BR, new Vector2(-30, 28), new Vector2(380, 100), () =>
+        {
+            Time.timeScale = 1;
+            if (fromGame) Hud(); else Home();
+        });
+        if (!fromGame) UIKit.Button(p.transform, "REINICIAR MAPA", UIKit.Coral, BL, new Vector2(30, 28), new Vector2(380, 100), gm.ResetWorld);
+        else UIKit.Button(p.transform, "IR AL CAMPAMENTO", UIKit.Slate2, BL, new Vector2(30, 28), new Vector2(380, 100), () => { Time.timeScale = 1; gm.Leave(); });
+    }
+
+    static string Percent(float v) { return Mathf.RoundToInt(v * 100) + "%"; }
+
+    delegate void Change(int direction);
+
+    void Stepper(Transform parent, int row, string name, string value, Change change, bool fromGame)
+    {
+        float y = -104 - row * 84;
+        UIKit.Label(parent, name, 34, UIKit.Ice, TL, new Vector2(40, y), new Vector2(420, 70), TextAnchor.MiddleLeft);
+        UIKit.Button(parent, "-", UIKit.Slate2, TR, new Vector2(-310, y), new Vector2(90, 70), () => { change(-1); Settings.Save(); Options(fromGame); });
+        UIKit.Label(parent, value, 34, UIKit.Amber, TR, new Vector2(-130, y), new Vector2(180, 70), TextAnchor.MiddleCenter);
+        UIKit.Button(parent, "+", UIKit.Slate2, TR, new Vector2(-40, y), new Vector2(90, 70), () => { change(1); Settings.Save(); Options(fromGame); });
     }
 
     public void Pause()
@@ -239,9 +288,10 @@ public class GameUI : MonoBehaviour
         Time.timeScale = 0;
         var s = Begin();
         UIKit.Stretch(s, "Dim").gameObject.AddComponent<Image>().color = new Color(0, 0, 0, 0.5f);
-        UIKit.Label(s, "PAUSA", 60, UIKit.Ice, C, new Vector2(0, 170), new Vector2(600, 90), TextAnchor.MiddleCenter);
-        UIKit.Button(s, "SEGUIR", UIKit.Coral, C, new Vector2(0, 40), new Vector2(400, 100), () => { Time.timeScale = 1; Hud(); });
-        UIKit.Button(s, "VOLVER AL CAMPAMENTO", UIKit.Slate2, C, new Vector2(0, -80), new Vector2(400, 100), () => { Time.timeScale = 1; gm.Leave(); });
+        UIKit.Label(s, "PAUSA", 72, UIKit.Ice, C, new Vector2(0, 190), new Vector2(600, 90), TextAnchor.MiddleCenter);
+        UIKit.Button(s, "SEGUIR", UIKit.Amber, C, new Vector2(0, 70), new Vector2(440, 100), () => { Time.timeScale = 1; Hud(); });
+        UIKit.Button(s, "AJUSTES", UIKit.Slate2, C, new Vector2(0, -50), new Vector2(440, 100), () => Options(true));
+        UIKit.Button(s, "VOLVER AL CAMPAMENTO", UIKit.Slate2, C, new Vector2(0, -170), new Vector2(440, 100), () => { Time.timeScale = 1; gm.Leave(); });
     }
 
     public void Result(string title, string body, bool failed)
@@ -268,6 +318,7 @@ public class GameUI : MonoBehaviour
     void Update()
     {
         RefreshMoney();
+        if (money != null && mission != null) money.text = "NV " + gm.Data.Level + "     $" + gm.Data.money;
         if (fuse != null) fuse.text = "DINAMITA\n" + gm.Data.dynamite;
         if (toast != null && toastTime > 0) { toastTime -= Time.deltaTime; if (toastTime <= 0) toast.text = ""; }
         if (mission != null)
@@ -278,7 +329,7 @@ public class GameUI : MonoBehaviour
             {
                 var m = GameData.Missions[a];
                 mission.text = m.title + "  ($" + m.pay + ")\n" + Mathf.FloorToInt(gm.MissionProgress) + " / " + m.target + Unit(m);
-                missionFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(14, 480 * Mathf.Clamp01(gm.MissionProgress / m.target)), 14);
+                missionFill.rectTransform.sizeDelta = new Vector2(Mathf.Max(14, 350 * Mathf.Clamp01(gm.MissionProgress / m.target)), 14);
             }
         }
         if (info != null)
@@ -291,7 +342,7 @@ public class GameUI : MonoBehaviour
             else
             {
                 var v = gm.current;
-                string load = v.def.capacity > 0 ? "  ·  Carga " + v.Load.ToString("0.0") + "/" + v.Capacity.ToString("0") + " m³" : "";
+                string load = v.def.capacity > 0 ? "   CARGA " + v.Load.ToString("0") + "/" + v.Capacity.ToString("0") + " m³" : "";
                 info.text = v.def.name + "  ·  " + Mathf.RoundToInt(Mathf.Abs(v.speed) * 3.6f) + " km/h" + load;
             }
         }

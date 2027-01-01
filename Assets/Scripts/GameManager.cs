@@ -8,9 +8,9 @@ public class GameManager : MonoBehaviour
     public CameraRig cameraRig;
     public GameUI ui;
     public Crusher[] crushers;
+    public GameObject platform;   // plataforma del escaparate (solo en menús)
 
     [HideInInspector] public TerrainSystem terrain;
-    [HideInInspector] public Bridges bridges;
     [HideInInspector] public Blasting blasting;
     [HideInInspector] public Vehicle current;
     [HideInInspector] public Worker worker;
@@ -29,12 +29,9 @@ public class GameManager : MonoBehaviour
     void Awake()
     {
         I = this;
-        Application.targetFrameRate = 60;
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
-        QualitySettings.shadows = ShadowQuality.All;
-        QualitySettings.shadowDistance = 60f;
-        QualitySettings.shadowResolution = ShadowResolution.Medium;
-        QualitySettings.antiAliasing = 2;
+        UIKit.Font = assets.font;
+        Settings.Load();
         Data = SaveData.Load();
         ActiveMission = -1;
 
@@ -42,8 +39,7 @@ public class GameManager : MonoBehaviour
         gameObject.AddComponent<Effects>().Init(assets.particle);
         terrain = new GameObject("Terrain").AddComponent<TerrainSystem>();
         terrain.Build(assets.toon, assets.water);
-        bridges = new GameObject("Bridges").AddComponent<Bridges>();
-        bridges.Init(assets.bridge);
+        Decor.Settle(terrain);
         blasting = new GameObject("Blasting").AddComponent<Blasting>();
 
         for (int i = 0; i < fleet.Length; i++)
@@ -54,6 +50,8 @@ public class GameManager : MonoBehaviour
             fleet[i] = go.AddComponent<Vehicle>();
             fleet[i].Init(i);
         }
+        var scenery = GameObject.Find("Scenery");
+        if (scenery != null) StaticBatchingUtility.Combine(scenery);
         var wp = Landscape.Yard + new Vector3(0, 0, 4f);
         worker = Instantiate(assets.worker, wp, Quaternion.identity).AddComponent<Worker>();
         worker.Init();
@@ -82,7 +80,13 @@ public class GameManager : MonoBehaviour
             fleet[k].speed = 0;
             fleet[k].gameObject.SetActive(k == i || Data.owned[k]);
         }
+        if (platform != null)
+        {
+            platform.SetActive(true);
+            platform.transform.position = fleet[i].transform.position;
+        }
         cameraRig.showroom = true;
+        cameraRig.orbit = 0;
         cameraRig.target = fleet[i].transform;
     }
 
@@ -105,6 +109,7 @@ public class GameManager : MonoBehaviour
         for (int k = 0; k < fleet.Length; k++) fleet[k].gameObject.SetActive(Data.owned[k]);
         startedNorth = IsNorth(current.transform.position);
         if (Data.dynamite < 3) Data.dynamite = 3;
+        if (platform != null) platform.SetActive(false);
         cameraRig.showroom = false;
         cameraRig.orbit = 0;
         cameraRig.target = current.transform;
@@ -129,7 +134,6 @@ public class GameManager : MonoBehaviour
     public void ResetWorld()
     {
         TerrainSystem.DeleteState();
-        Bridges.DeleteState();
         Data.Save();
         UnityEngine.SceneManagement.SceneManager.LoadScene(0);
     }
@@ -175,16 +179,12 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    public void BuildBridge()
+    public Vehicle TruckNear(Vector3 p, Vehicle except)
     {
-        if (Data.money < Bridges.Cost) { Toast("No te llega el dinero"); return; }
-        if (bridges.Place(current.transform.position, current.yaw, terrain))
-        {
-            Data.money -= Bridges.Cost;
-            Sfx.I.Play(Sfx.I.build, 1f);
-            Effects.I.Dust(current.transform.position + current.transform.forward * 5f, new Color(0.8f, 0.7f, 0.5f, 0.8f), 14);
-        }
-        else Toast("Apunta hacia el río, cerca de la orilla");
+        foreach (var v in fleet)
+            if (v != null && v != except && v.gameObject.activeSelf && v.def.kind == VehicleKind.Volquete &&
+                Vector3.Distance(v.transform.position, p) < 4.5f) return v;
+        return null;
     }
 
     public void Earn(int v) { Data.money += v; Toast("+$" + v); }
@@ -234,6 +234,7 @@ public class GameManager : MonoBehaviour
         float dt = Mathf.Min(Time.deltaTime, 0.05f);
         Vector2 move = ui.stick != null ? ui.stick.Value : Vector2.zero;
         bool held = ui.action != null && ui.action.Held;
+        float lever = ui.lever != null ? ui.lever.Value : 0f;
 
         if (OnFoot)
         {
@@ -245,20 +246,20 @@ public class GameManager : MonoBehaviour
         else
         {
             current.Drive(move.y, move.x, dt);
-            current.Work(held, dt);
+            current.Work(lever, dt, crushers);
             if (Paving && Mathf.Abs(current.speed) > 0.5f)
             {
                 int cells = current.Pave();
                 if (cells > 0) Progress(Goal.Road, Mat.Tierra, cells);
             }
-            bool north = IsNorth(current.transform.position);
-            float deck;
-            if (north != startedNorth && bridges.Deck(current.transform.position.x, current.transform.position.z, out deck) == false)
+            var cp = current.transform.position;
+            bool north = IsNorth(cp);
+            if (north != startedNorth && Mathf.Abs(cp.z - Landscape.RiverZ(cp.x)) > 7f)
             {
                 startedNorth = north;
                 Progress(Goal.Bridge, Mat.Tierra, 1);
             }
-            Sfx.I.Engine(true, Mathf.Clamp01(Mathf.Abs(current.speed) / current.def.speed + (held ? 0.4f : 0)));
+            Sfx.I.Engine(true, Mathf.Clamp01(Mathf.Abs(current.speed) / current.def.speed + (Mathf.Abs(lever) > 0.15f ? 0.4f : 0)));
         }
     }
 
