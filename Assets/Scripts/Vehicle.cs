@@ -43,7 +43,9 @@ public class Vehicle : MonoBehaviour
         var dir = move.normalized;
         var nose = next + dir * 2.2f;
         float here = Ground(next), ahead = Ground(nose);
-        if (ahead < Landscape.Water - 0.5f && ahead < here + 0.05f) { GameManager.I.Toast("Demasiado hondo: rellena con paladas de tierra"); return true; }
+        // En el cauce hace falta tierra casi hasta la superficie; fuera solo frenan los cráteres hondos
+        float limit = Mathf.Abs(nose.z - Landscape.RiverZ(nose.x)) < 9f ? Landscape.Water - 0.1f : -2.6f;
+        if (ahead < limit && ahead < here + 0.05f) { GameManager.I.Toast("Demasiado hondo: rellena con paladas de tierra"); return true; }
         float climb = 1.25f + def.grip * 0.008f + GameManager.I.Data.grip[index] * 0.15f;
         if (ahead - here > climb) return true;
         foreach (var o in Obstacle.All)
