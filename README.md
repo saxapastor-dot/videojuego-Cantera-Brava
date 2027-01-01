@@ -1,7 +1,8 @@
 # Cantera Brava
 
 Juego de construcción y minería para Android (Unity 6000.3.8f1, render Built-in).
-Todos los modelos, texturas de color, interfaz y sonidos se generan por código.
+Vehículos, terreno, interfaz y sonidos se generan por código. Árboles, rocas y plantas: Kenney Nature Kit (CC0).
+Fuente: Barlow Condensed (licencia OFL). Las licencias están en `Assets/ThirdParty`.
 
 ## Compilar el APK en GitHub
 
@@ -19,14 +20,15 @@ El APK va firmado con la clave de depuración. Para Google Play necesitas tu pro
 |---|---|
 | Conducir / caminar | Joystick izquierdo |
 | Girar cámara / zoom | Arrastrar / pellizcar en la pantalla |
-| Cavar o empujar tierra | Mantener CAVAR / EMPUJAR |
+| Cavar | Palanca derecha hacia abajo (y avanzar) |
+| Soltar tierra o vender | Palanca hacia arriba (junto a la trituradora, vende) |
 | Hacer camino | Activar CAMINO y conducir |
-| Puente | Mirar al río desde la orilla y pulsar PUENTE ($150 por tramo de 4 m) |
+| Cruzar el río | Soltar paladas de tierra en el agua hasta hacer un paso |
 | Voladura | BAJAR → mantener TALADRO → DINAMITA → alejarse |
-| Vender | Recoger rocas con la cargadora o el volquete, ir a la trituradora y DESCARGAR |
+| Ajustes | Botón del engranaje (sonido, gráficos, cámara, FPS) |
 
 La tierra suelta montones; la roca, piedras de varios tamaños (a veces carbón u oro).
-La trituradora turquesa acepta tierra, piedra y carbón; la dorada, solo oro.
+La trituradora verde acepta tierra, piedra y carbón; la roja, solo oro.
 
 ## Estructura
 
@@ -35,3 +37,4 @@ La trituradora turquesa acepta tierra, piedra y carbón; la dorada, solo oro.
 - `Assets/Scripts/`: juego, interfaz, controles táctiles, efectos y sonido
 - `Assets/Shaders/`: toon con color por vértice, agua, partículas y gradación de color
 - `.github/workflows/build-android.yml`: compilación con las acciones de Buildalon
+- `Assets/Editor/Screenshots.cs` y `preview.yml`: capturas automáticas al subir a la rama `preview`

@@ -160,8 +160,8 @@ public static class BuildMainScene
         PlayerSettings.companyName = "CanteraBrava";
         PlayerSettings.productName = "Cantera Brava";
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.canterabrava.juego");
-        PlayerSettings.bundleVersion = "1.0.0";
-        PlayerSettings.Android.bundleVersionCode = 1;
+        PlayerSettings.bundleVersion = "1.1.0";
+        PlayerSettings.Android.bundleVersionCode = 2;
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.colorSpace = ColorSpace.Gamma;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
