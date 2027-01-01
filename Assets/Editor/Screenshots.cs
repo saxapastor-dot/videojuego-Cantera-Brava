@@ -89,8 +89,8 @@ public static class Screenshots
         Add("10_compactadora", 3, () => Gm.NextVehicle());
         Add("11_a_pie", 3, () => Gm.ToggleFoot());
         Add("12_paso_rio", 4, Causeway);
-        Add("12b_paso_lateral", 3, () => { rig.enabled = false; float r = Landscape.RiverZ(60); View(new Vector3(43, 15, r - 9), new Vector3(60, -1, r + 1)); });
-        Add("13_valle", 3, () => { rig.enabled = false; View(new Vector3(30, 30, -6), new Vector3(46, 0, 50)); });
+        Add("12b_paso_lateral", 3, () => { Gm.ui.Hud(); Gm.ui.GetComponent<Canvas>().enabled = false; rig.enabled = false; float r = Landscape.RiverZ(60); View(new Vector3(43, 15, r - 9), new Vector3(60, -1, r + 1)); });
+        Add("13_valle", 3, () => { Gm.ui.GetComponent<Canvas>().enabled = true; rig.enabled = false; View(new Vector3(30, 30, -6), new Vector3(46, 0, 50)); });
         Add("14_montana", 3, () => View(new Vector3(60, 16, 50), new Vector3(92, 6, 28)));
         for (int i = 0; i < 5; i++)
         {
