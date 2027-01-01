@@ -127,11 +127,10 @@ public static class Screenshots
         {
             var before = v.transform.position;
             v.Drive(1, 0, 0.05f);
-            if ((v.transform.position - before).magnitude < 0.03f)
+            if ((v.transform.position - before).magnitude < 0.001f)
             {
                 v.bladeDirt = v.Capacity;
                 v.Work(1, 0.4f, Gm.crushers);
-                v.speed = 0;
                 dumps++;
             }
         }

@@ -5,6 +5,9 @@ on:
     branches: [preview]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   shots:
     runs-on: ubuntu-22.04
@@ -44,3 +47,12 @@ jobs:
         with:
           name: capturas
           path: shots/*.png
+
+      # Las capturas también se guardan en la rama 'capturas'
+      - name: Publicar capturas
+        if: always()
+        run: |
+          mkdir -p /tmp/pub && cp shots/*.png /tmp/pub/ && cd /tmp/pub
+          git init -q -b capturas && git add . 
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "Capturas"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" capturas
