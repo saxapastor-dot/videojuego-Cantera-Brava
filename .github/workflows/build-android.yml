@@ -7,47 +7,40 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
-    timeout-minutes: 90
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
-      # La imagen de Unity para Android ocupa varios GB: hay que liberar disco.
       - name: Liberar espacio en disco
         run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
 
-      - uses: actions/cache@v4
+      - name: Instalar Unity y soporte Android
+        id: unity
+        uses: buildalon/unity-setup@v3
         with:
-          path: Library
-          key: Library-Android-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: Library-Android-
+          unity-version: '6000.3.8f1'
+          build-targets: Android
 
-      # Paso 1: -executeMethod BuildMainScene.Build (modelos 3D, prefabs y escena)
+      # Licencia Personal (gratuita) solo con correo y contraseña, sin fichero .ulf
+      - name: Activar licencia Unity
+        uses: buildalon/activate-unity-license@v3
+        with:
+          license: Personal
+          username: ${{ secrets.UNITY_EMAIL }}
+          password: ${{ secrets.UNITY_PASSWORD }}
+
       - name: Generar modelos 3D y escena
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          targetPlatform: Android
-          buildMethod: BuildMainScene.Build
-          allowDirtyBuild: true
-          versioning: None
+        run: >
+          "${{ steps.unity.outputs.unity-editor-path }}" -batchmode -nographics -quit
+          -projectPath "$GITHUB_WORKSPACE" -buildTarget Android
+          -executeMethod BuildMainScene.Build -logFile -
 
-      # Paso 2: compilar el APK (firmado con la clave debug de Unity)
       - name: Compilar APK
-        uses: game-ci/unity-builder@v4
-        env:
-          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
-          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
-          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
-        with:
-          targetPlatform: Android
-          buildName: CanteraBrava
-          androidExportType: androidPackage
-          allowDirtyBuild: true
-          versioning: None
+        run: >
+          "${{ steps.unity.outputs.unity-editor-path }}" -batchmode -nographics -quit
+          -projectPath "$GITHUB_WORKSPACE" -buildTarget Android
+          -executeMethod BuildAndroid.Perform -logFile -
 
       - uses: actions/upload-artifact@v4
         with:

@@ -6,10 +6,8 @@ Todos los modelos, texturas de color, interfaz y sonidos se generan por código.
 ## Compilar el APK en GitHub
 
 1. Crea un repositorio y sube **el contenido** de esta carpeta a la rama `main` (incluida `.github`).
-2. En *Settings → Secrets and variables → Actions* añade:
-   - `UNITY_LICENSE`: contenido completo de tu fichero `.ulf`
-   - `UNITY_EMAIL` y `UNITY_PASSWORD`
-   La licencia Personal se activa una vez en un ordenador con Unity Hub; ver https://game.ci/docs/github/activation
+2. En *Settings → Secrets and variables → Actions* añade `UNITY_EMAIL` y `UNITY_PASSWORD`
+   (cuenta gratuita de Unity, licencia Personal; no hace falta fichero `.ulf` ni ordenador).
 3. Pestaña *Actions → Build Android APK → Run workflow*.
 4. Descarga el artefacto `CanteraBrava-APK`, cópialo al móvil e instálalo (permite "orígenes desconocidos").
 
@@ -36,4 +34,4 @@ La trituradora turquesa acepta tierra, piedra y carbón; la dorada, solo oro.
 - `Assets/Editor/BuildMainScene.cs`: escena, luces, niebla, cámara y Canvas
 - `Assets/Scripts/`: juego, interfaz, controles táctiles, efectos y sonido
 - `Assets/Shaders/`: toon con color por vértice, agua, partículas y gradación de color
-- `.github/workflows/build-android.yml`: GameCI
+- `.github/workflows/build-android.yml`: compilación con las acciones de Buildalon
