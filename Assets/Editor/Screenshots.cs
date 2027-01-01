@@ -122,6 +122,9 @@ public static class Screenshots
         float x = 30;
         v.transform.position = new Vector3(x, Gm.terrain.HeightAt(x, Landscape.RiverZ(x) - 11), Landscape.RiverZ(x) - 11);
         v.yaw = 0;
+        // Despeja árboles y peñascos del trayecto de la prueba
+        foreach (var o in Obstacle.All.ToArray())
+            if (Mathf.Abs(o.transform.position.x - x) < 5f && Mathf.Abs(o.transform.position.z - Landscape.RiverZ(x)) < 16f) o.gameObject.SetActive(false);
         int dumps = 0, i = 0;
         for (; i < 4000 && v.transform.position.z < Landscape.RiverZ(x) + 9; i++)
         {
@@ -134,6 +137,7 @@ public static class Screenshots
                 dumps++;
             }
         }
+        Gm.cameraRig.orbit = 35;
         Debug.Log("Paso del río: z=" + v.transform.position.z + " río=" + Landscape.RiverZ(x) + " paladas=" + dumps + " pasos=" + i);
     }
 

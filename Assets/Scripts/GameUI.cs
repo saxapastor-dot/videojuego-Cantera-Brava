@@ -56,9 +56,9 @@ public class GameUI : MonoBehaviour
     public void Title()
     {
         var s = Begin();
-        var p = UIKit.Panel(s, TL, new Vector2(70, -130), new Vector2(620, 220), UIKit.Slate);
-        UIKit.Img(p.transform, UIKit.Round, UIKit.Amber, TL, new Vector2(30, -20), new Vector2(150, 14));
-        UIKit.Label(p.transform, "CANTERA\nBRAVA", 96, UIKit.Ice, C, new Vector2(0, -10), new Vector2(560, 180), TextAnchor.MiddleLeft);
+        var p = UIKit.Panel(s, TL, new Vector2(70, -90), new Vector2(520, 300), UIKit.Slate);
+        UIKit.Img(p.transform, UIKit.Round, UIKit.Amber, TL, new Vector2(40, -28), new Vector2(150, 14));
+        UIKit.Label(p.transform, "CANTERA\nBRAVA", 88, UIKit.Ice, C, new Vector2(0, -22), new Vector2(440, 230), TextAnchor.MiddleLeft);
         UIKit.Button(s, "TOCA PARA EMPEZAR", UIKit.Amber, BL, new Vector2(70, 110), new Vector2(460, 110), Home);
     }
 
@@ -234,7 +234,7 @@ public class GameUI : MonoBehaviour
     {
         var body = UIKit.Panel(s, BR, new Vector2(-36, 34), new Vector2(150, 390), UIKit.Slate);
         UIKit.Label(body.transform, "SOLTAR", 28, UIKit.Ice, TC, new Vector2(0, -8), new Vector2(140, 36), TextAnchor.MiddleCenter);
-        UIKit.Label(body.transform, canDig ? "CAVAR" : "—", 28, UIKit.Amber, BC, new Vector2(0, 8), new Vector2(140, 36), TextAnchor.MiddleCenter);
+        UIKit.Label(body.transform, canDig ? "CAVAR" : "", 28, UIKit.Amber, BC, new Vector2(0, 8), new Vector2(140, 36), TextAnchor.MiddleCenter);
         UIKit.Img(body.transform, UIKit.Round, new Color(0, 0, 0, 0.7f), C, Vector2.zero, new Vector2(26, 270));
         UIKit.Img(body.transform, UIKit.Round, UIKit.Muted, C, Vector2.zero, new Vector2(70, 6));
         UIKit.Img(body.transform, UIKit.Icon("up"), UIKit.Muted, C, new Vector2(-48, 88), new Vector2(34, 34));

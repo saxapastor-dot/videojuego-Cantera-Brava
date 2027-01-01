@@ -36,7 +36,7 @@ Shader "Cantera/VertexToon"
                 float ndl = dot(n, _WorldSpaceLightPos0.xyz);
                 float band = smoothstep(-0.15, 0.35, ndl) * 0.7 + smoothstep(0.5, 0.75, ndl) * 0.3;
                 float sh = SHADOW_ATTENUATION(i);
-                float3 light = ShadeSH9(float4(n,1)) * 0.9 + _LightColor0.rgb * band * sh * 0.68;
+                float3 light = ShadeSH9(float4(n,1)) * 1.05 + _LightColor0.rgb * band * sh * 0.68;
                 float3 view = normalize(_WorldSpaceCameraPos - i.wp);
                 float gloss = saturate(1.0 - i.color.a);
                 float spec = pow(saturate(dot(n, normalize(view + _WorldSpaceLightPos0.xyz))), 40.0) * gloss * sh * 0.8;

@@ -78,7 +78,7 @@ public class GameManager : MonoBehaviour
             fleet[k].transform.rotation = Quaternion.identity;
             fleet[k].yaw = 0;
             fleet[k].speed = 0;
-            fleet[k].gameObject.SetActive(k == i || Data.owned[k]);
+            fleet[k].gameObject.SetActive(k == i);   // solo la elegida: nada tapa la vista
         }
         if (platform != null)
         {

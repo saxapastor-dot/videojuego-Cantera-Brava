@@ -52,7 +52,7 @@ public class Vehicle : MonoBehaviour
             d.y = 0;
             if (d.magnitude < o.radius + 0.9f)
             {
-                if (o.fellable && def.kind == VehicleKind.Topadora)
+                if (o.fellable && (def.kind == VehicleKind.Topadora || def.kind == VehicleKind.Cargadora || def.kind == VehicleKind.Excavadora))
                 {
                     Effects.I.Dust(o.transform.position + Vector3.up, new Color(0.55f, 0.38f, 0.2f, 0.9f), 16);
                     o.gameObject.SetActive(false);
@@ -143,6 +143,8 @@ public class Vehicle : MonoBehaviour
             float depth = -lever * (def.kind == VehicleKind.Excavadora ? 3.2f : 1.5f);
             if (!digging) digFloor = transform.position.y - depth;
             float floor = Mathf.Min(digFloor, transform.position.y - depth * 0.6f);
+            // Tope de profundidad: el hoyo nunca deja atrapada a la máquina
+            floor = Mathf.Max(floor, def.kind == VehicleKind.Excavadora ? -2.4f : -1.3f);
             float room = Capacity - Load;
             if (room > 0.05f)
             {

@@ -33,7 +33,7 @@ public static class BuildMainScene
         var sun = new GameObject("Sun").AddComponent<Light>();
         sun.type = LightType.Directional;
         sun.color = new Color(1f, 0.90f, 0.72f);
-        sun.intensity = 1.1f;
+        sun.intensity = 1.2f;
         sun.shadows = LightShadows.Soft;
         sun.shadowStrength = 0.65f;
         sun.shadowBias = 0.06f;
@@ -109,8 +109,8 @@ public static class BuildMainScene
 
         var yard = Landscape.Yard;
         Place("Cabin", yard + new Vector3(-16, 0, 6), 20, 1, world);
-        Place("LightTower", yard + new Vector3(-11, 0, -10), 0, 1, world);
-        Place("LightTower", yard + new Vector3(15, 0, -8), 0, 1, world);
+        Place("LightTower", yard + new Vector3(-19, 0, -6), 0, 1, world);
+        Place("LightTower", yard + new Vector3(21, 0, 8), 0, 1, world);
         // Plataforma del escaparate: GameManager la mueve bajo la máquina elegida y la oculta al jugar
         platform = Place("Platform", yard + new Vector3(0, 0, -4f), 0, 0.85f, world);
 
@@ -126,7 +126,7 @@ public static class BuildMainScene
         {
             var p = spot(2, 0);
             if (Vector2.Distance(new Vector2(p.x, p.z), yard2) < 25f) continue;
-            if (Mathf.Abs(p.z - Landscape.RiverZ(p.x)) < 9f || Landscape.Mountains(p.x, p.z) > 4f) continue;
+            if (Mathf.Abs(p.z - Landscape.RiverZ(p.x)) < 13f || Landscape.Mountains(p.x, p.z) > 4f) continue;
             if (Mathf.PerlinNoise(p.x * 0.06f + 5f, p.z * 0.06f + 5f) < 0.45f) continue;
             string kind = next() < 0.75f ? "Pine" + rnd.Next(6) : "Leaf" + rnd.Next(4);
             Place(kind, p, rnd.Next(360), 0.8f + next() * 0.5f, scenery);
@@ -135,7 +135,7 @@ public static class BuildMainScene
         for (int i = 0; i < 45; i++)
         {
             var p = spot(5, 0);
-            if (Vector2.Distance(new Vector2(p.x, p.z), yard2) < 22f || Mathf.Abs(p.z - Landscape.RiverZ(p.x)) < 6f) continue;
+            if (Vector2.Distance(new Vector2(p.x, p.z), yard2) < 22f || Mathf.Abs(p.z - Landscape.RiverZ(p.x)) < 10f) continue;
             Place("Boulder" + rnd.Next(3), p, rnd.Next(360), 0.6f + next() * 0.6f, scenery);
         }
 
