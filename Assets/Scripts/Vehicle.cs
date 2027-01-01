@@ -43,7 +43,7 @@ public class Vehicle : MonoBehaviour
         var dir = move.normalized;
         var nose = next + dir * 2.2f;
         float here = Ground(next), ahead = Ground(nose);
-        if (ahead < Landscape.Water - 0.9f) { GameManager.I.Toast("Demasiado hondo: rellena con paladas de tierra"); return true; }
+        if (ahead < Landscape.Water - 0.5f && ahead < here + 0.05f) { GameManager.I.Toast("Demasiado hondo: rellena con paladas de tierra"); return true; }
         float climb = 1.25f + def.grip * 0.008f + GameManager.I.Data.grip[index] * 0.15f;
         if (ahead - here > climb) return true;
         foreach (var o in Obstacle.All)
@@ -144,7 +144,7 @@ public class Vehicle : MonoBehaviour
             if (!digging) digFloor = transform.position.y - depth;
             float floor = Mathf.Min(digFloor, transform.position.y - depth * 0.6f);
             // Tope de profundidad: el hoyo nunca deja atrapada a la máquina
-            floor = Mathf.Max(floor, def.kind == VehicleKind.Excavadora ? -2.4f : -1.3f);
+            floor = Mathf.Max(floor, def.kind == VehicleKind.Excavadora ? -2.4f : -1.0f);
             float room = Capacity - Load;
             if (room > 0.05f)
             {
